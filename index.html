@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi muro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --bg:#ECEFF1; --card:#FFFFFF; --ink:#18222D; --muted:#66727F; --line:#D8DDE2; }
+  body { background:var(--bg); color:var(--ink); font-family:'Figtree',system-ui,sans-serif; }
+  .serif { font-family:'Newsreader',Georgia,serif; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<header class="max-w-xl mx-auto px-5 pt-14 pb-8">
+  <h1 id="site-title" class="serif text-4xl sm:text-5xl font-medium tracking-tight"></h1>
+  <p id="site-desc" class="serif mt-3 text-lg italic" style="color:var(--muted)"></p>
+</header>
+
+<main class="max-w-xl mx-auto px-5 pb-20">
+  <p id="loading" class="text-center py-16" style="color:var(--muted)">Cargando publicaciones…</p>
+  <div id="feed" class="space-y-8"></div>
+  <p id="empty" class="hidden text-center py-16" style="color:var(--muted)">Todavía no hay publicaciones.</p>
+  <p id="load-error" class="hidden text-center py-16 text-red-700"></p>
+</main>
+
+<script>
+const SUPABASE_URL      = 'https://hjpwgylfvtzhqiuwrlzq.supabase.co';  
+const SUPABASE_ANON_KEY = 'sb_publishable_8mM4QW0KOGCgXmXzMacrag_Lc7V-7dl';               
+
+
+const SITE_TITLE = 'Mi muro';
+const SITE_DESC  = 'Fotos y pensamientos sueltos, en orden de llegada.';
+
+
+const $ = (id) => document.getElementById(id);
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+});
+
+$('site-title').textContent = SITE_TITLE;
+$('site-desc').textContent = SITE_DESC;
+document.title = SITE_TITLE;
+
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('es-AR', { day:'numeric', month:'long', year:'numeric' });
+
+async function loadPosts() {
+  const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false });
+  $('loading').classList.add('hidden');
+  if (error) {
+    $('load-error').textContent = 'No se pudieron cargar las publicaciones. Revisá tu conexión y recargá la página.';
+    $('load-error').classList.remove('hidden');
+    return;
+  }
+  $('empty').classList.toggle('hidden', data.length > 0);
+  $('feed').innerHTML = data.map((p) => `
+    <article class="card">
+      <img src="${esc(p.image_url)}" alt="${esc(p.caption.slice(0, 100))}" loading="lazy" class="w-full block">
+      <div class="p-5">
+        <time class="text-sm" style="color:var(--muted)" datetime="${p.created_at}">${fmtDate(p.created_at)}</time>
+        ${p.caption ? `<p class="serif text-lg leading-relaxed mt-2 whitespace-pre-line">${esc(p.caption)}</p>` : ''}
+      </div>
+    </article>`).join('');
+}
+loadPosts();
+</script>
+</body>
+</html>
