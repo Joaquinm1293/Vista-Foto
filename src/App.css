@@ -1,0 +1,334 @@
+.counter {
+  font-size: 16px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.hero {
+  position: relative;
+
+  .base,
+  .framework,
+  .vite {
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .base {
+    width: 170px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .framework,
+  .vite {
+    position: absolute;
+  }
+
+  .framework {
+    z-index: 1;
+    top: 34px;
+    height: 28px;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4);
+  }
+
+  .vite {
+    z-index: 0;
+    top: 107px;
+    height: 26px;
+    width: auto;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+      scale(0.8);
+  }
+}
+
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+#next-steps {
+  display: flex;
+  border-top: 1px solid var(--border);
+  text-align: left;
+
+  & > div {
+    flex: 1 1 0;
+    padding: 32px;
+    @media (max-width: 1024px) {
+      padding: 24px 20px;
+    }
+  }
+
+  .icon {
+    margin-bottom: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+#docs {
+  border-right: 1px solid var(--border);
+
+  @media (max-width: 1024px) {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#next-steps ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  margin: 32px 0 0;
+
+  .logo {
+    height: 18px;
+  }
+
+  a {
+    color: var(--text-h);
+    font-size: 16px;
+    border-radius: 6px;
+    background: var(--social-bg);
+    display: flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      box-shadow: var(--shadow);
+    }
+    .button-icon {
+      height: 18px;
+      width: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    li {
+      flex: 1 1 calc(50% - 8px);
+    }
+
+    a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+}
+
+#spacer {
+  height: 88px;
+  border-top: 1px solid var(--border);
+  @media (max-width: 1024px) {
+    height: 48px;
+  }
+}
+
+.ticks {
+  position: relative;
+  width: 100%;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    border: 5px solid transparent;
+  }
+
+  &::before {
+    left: 0;
+    border-left-color: var(--border);
+  }
+  &::after {
+    right: 0;
+    border-right-color: var(--border);
+  }
+}
+/* Biblioteca: estantes de madera con libros, fotos y notas */
+body.library {
+  background: radial-gradient(ellipse at 50% 0%, #4A3A2C 0%, #231A12 60%, #120D08 100%) fixed;
+  --ink: #F3EBDD;
+  --muted: #BBA98F;
+}
+
+.shelf-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+  align-items: end;
+  padding: 1.2rem 0.5rem 0;
+  margin-bottom: 2.2rem;
+}
+.shelf-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.5rem 0;
+  z-index: -1;
+  border-radius: 3px;
+  background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.12));
+}
+.shelf-row::after {
+  content: "";
+  position: absolute;
+  left: -0.8rem;
+  right: -0.8rem;
+  bottom: -15px;
+  height: 15px;
+  z-index: -1;
+  border-radius: 2px;
+  background: linear-gradient(#9A6B43, #66421F 60%, #3F2815);
+  box-shadow: 0 12px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* Libro / Álbum en el estante */
+.vol {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/4;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: pointer;
+  color: #F2DFA4;
+  text-align: center;
+  border-radius: 3px 7px 7px 3px;
+  box-shadow:
+    inset 7px 0 9px -4px rgba(0, 0, 0, 0.5),
+    3px 0 0 #E8E2D2,
+    6px 4px 8px rgba(0, 0, 0, 0.55);
+  transition: transform 0.25s, opacity 0.4s;
+}
+.vol .g {
+  position: absolute;
+  inset: 7px 6px 7px 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 1px solid rgba(242, 223, 164, 0.6);
+  border-radius: 3px;
+}
+.vol .t {
+  font-size: clamp(0.8rem, 3.3vw, 1.05rem);
+  line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  overflow-wrap: anywhere;
+}
+.vol.alb .g {
+  justify-content: flex-end;
+  background: linear-gradient(transparent 45%, rgba(0, 0, 0, 0.72));
+}
+
+/* Foto suelta apoyada en el estante */
+.pic {
+  justify-self: center;
+  width: 86%;
+  padding: 5px;
+  border: 0;
+  background: #fff;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: 0 7px 12px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--r, 0deg));
+  transition: transform 0.25s, opacity 0.4s;
+}
+.pic img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+/* Nota sin foto apoyada como ficha de papel en el estante */
+.shelf-note {
+  justify-self: center;
+  width: 88%;
+  aspect-ratio: 4/5;
+  padding: 0.65rem 0.6rem 0.5rem;
+  border: 0;
+  border-radius: 2px;
+  background: radial-gradient(rgba(24, 34, 45, 0.06) 1px, transparent 1.2px) 0 0 / 12px 12px #F8F6F0;
+  color: #18222D;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow: 0 7px 12px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--r, 0deg));
+  transition: transform 0.25s, opacity 0.4s;
+}
+
+.vol:hover, .vol:focus-visible {
+  transform: translateY(-9px) rotate(-1.5deg);
+}
+.pic:hover, .pic:focus-visible,
+.shelf-note:hover, .shelf-note:focus-visible {
+  transform: translateY(-7px) rotate(0deg) scale(1.04);
+}
+
+.book::before {
+  content: "";
+  position: absolute;
+  inset: -9px -12px -9px -5px;
+  z-index: -1;
+  border-radius: 6px 14px 14px 6px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--book-color, #1F6B66), #000 22%),
+    color-mix(in srgb, var(--book-color, #1F6B66), #000 55%)
+  );
+  box-shadow: 0 24px 48px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(242, 223, 164, .2);
+}
+
+.leaf.cover, .leaf.end {
+  background: linear-gradient(
+    135deg,
+    var(--book-color, #1F6B66),
+    color-mix(in srgb, var(--book-color, #1F6B66), #000 35%)
+  );
+  color: #F2DFA4;
+  padding: 1.5rem 1.3rem 1.3rem 2rem;
+}

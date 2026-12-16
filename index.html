@@ -1,157 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi muro</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
-<style>
-  :root { --bg:#ECEFF1; --card:#FFFFFF; --ink:#18222D; --muted:#66727F; --line:#D8DDE2; --accent:#1F5F5B; }
-  body { background:var(--bg); color:var(--ink); font-family:'Figtree',system-ui,sans-serif; }
-  .serif { font-family:'Newsreader',Georgia,serif; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
-  .hidden { display:none !important; }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  /* Libro: cada hoja gira sobre su lomo (borde izquierdo) */
-  .book { position:relative; max-width:26rem; margin:0 auto; aspect-ratio:3/4; perspective:1800px; cursor:pointer; user-select:none; }
-  .leaf { position:absolute; inset:0; display:flex; flex-direction:column; padding:1.1rem 1.1rem .9rem 1.7rem; background:#FBFBF9; border:1px solid var(--line);
-    border-radius:4px 10px 10px 4px; box-shadow:3px 2px 0 -1px #E4E7EA, 6px 4px 0 -2px #D3D8DD, 0 8px 24px rgba(24,34,45,.12);
-    transform-origin:left center; transition:transform .9s cubic-bezier(.45,.05,.25,1); backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; }
-  .leaf::before { content:""; position:absolute; inset:0 auto 0 0; width:26px; background:linear-gradient(90deg,rgba(24,34,45,.18),transparent); }
-  .leaf.turned { transform:rotateY(-180deg); pointer-events:none; }
-  .leaf.cover { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .photo { flex:1; min-height:0; background:#EEF0F1; border-radius:4px; display:flex; }
-  .photo img { width:100%; height:100%; object-fit:contain; }
-  .nav { width:2.75rem; height:2.75rem; border-radius:999px; background:#fff; border:1px solid var(--line); font-size:1.1rem; }
-  .nav:disabled { opacity:.35; }
-  @media (prefers-reduced-motion: reduce) { .leaf { transition:none; } }
-</style>
-</head>
-<body class="min-h-screen">
-
-<header class="max-w-xl mx-auto px-5 pt-14 pb-8">
-  <h1 id="site-title" class="serif text-4xl sm:text-5xl font-medium tracking-tight"></h1>
-  <p id="site-desc" class="serif mt-3 text-lg italic" style="color:var(--muted)"></p>
-</header>
-
-<main class="max-w-xl mx-auto px-5 pb-20">
-  <p id="loading" class="text-center py-16" style="color:var(--muted)">Cargando…</p>
-  <div id="view"></div>
-  <p id="load-error" class="hidden text-center py-16 text-red-700"></p>
-</main>
-
-<script>
-/* ===== CONFIGURACIÓN (ya cargada con tus datos de Supabase) ===== */
-const SUPABASE_URL      = 'https://hjpwgylfvtzhqiuwrlzq.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_8mM4QW0KOGCgXmXzMacrag_Lc7V-7dl';
-const SITE_TITLE = 'Mi muro';
-const SITE_DESC  = 'Fotos y pensamientos sueltos, en orden de llegada.';
-/* ================================================================ */
-
-const $ = (id) => document.getElementById(id);
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-});
-$('site-title').textContent = SITE_TITLE; $('site-desc').textContent = SITE_DESC; document.title = SITE_TITLE;
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtDate = (iso) => new Date(iso).toLocaleDateString('es-AR', { day:'numeric', month:'long', year:'numeric' });
-const byPos = (a, b) => (a.sort_order - b.sort_order) || (new Date(a.created_at) - new Date(b.created_at));
-const muted = 'style="color:var(--muted)"';
-let groups = [], posts = [], turn = null;
-
-const card = (p) => `
-  <article class="card">
-    <img src="${esc(p.image_url)}" alt="${esc(p.caption.slice(0, 100))}" loading="lazy" class="w-full block">
-    <div class="p-5">
-      <time class="text-sm" ${muted} datetime="${p.created_at}">${fmtDate(p.created_at)}</time>
-      ${p.caption ? `<p class="serif text-lg leading-relaxed mt-2 whitespace-pre-line">${esc(p.caption)}</p>` : ''}
-    </div>
-  </article>`;
-
-function homeView() {
-  const loose = posts.filter((p) => !p.group_id);
-  if (!groups.length && !loose.length) return `<p class="text-center py-16" ${muted}>Todavía no hay publicaciones.</p>`;
-  const albums = groups.length ? `<div class="grid grid-cols-2 gap-4 mb-10">` + groups.map((g) => {
-    const it = posts.filter((p) => p.group_id === g.id).sort(byPos), n = it.length;
-    return `<a href="#g=${g.id}" class="card block">
-      <div class="aspect-[4/3]" style="background:#DDE2E6">${it[0] ? `<img src="${esc(it[0].image_url)}" alt="" loading="lazy" class="w-full h-full object-cover">` : ''}</div>
-      <div class="p-3"><p class="serif text-lg leading-tight">${esc(g.title)}</p>
-      <p class="text-xs mt-1" ${muted}>${n} ${n === 1 ? 'foto' : 'fotos'} · ${g.layout === 'book' ? 'Libro' : 'Álbum'}</p></div></a>`;
-  }).join('') + `</div>` : '';
-  return albums + `<div class="space-y-8">${loose.map(card).join('')}</div>`;
-}
-
-function groupView(g) {
-  const items = posts.filter((p) => p.group_id === g.id);
-  const head = `<a href="#" class="text-sm underline underline-offset-4" ${muted}>← Volver al inicio</a>
-    <h2 class="serif text-3xl mt-3">${esc(g.title)}</h2>
-    ${g.description ? `<p class="serif italic mt-1" ${muted}>${esc(g.description)}</p>` : ''}`;
-  if (!items.length) return head + `<p class="text-center py-16" ${muted}>Este grupo todavía no tiene fotos.</p>`;
-  if (g.layout === 'book') return head + bookHTML(g, items.sort(byPos));
-  return head + `<div class="space-y-8 mt-6">${items.map(card).join('')}</div>`;
-}
-
-function bookHTML(g, items) {
-  const n = items.length + 1;
-  const cover = `<div class="leaf cover" style="z-index:${n}">
-    <p class="text-xs tracking-widest uppercase opacity-70">Libro</p>
-    <h3 class="serif text-3xl mt-auto">${esc(g.title)}</h3>
-    ${g.description ? `<p class="serif italic mt-2 opacity-85">${esc(g.description)}</p>` : ''}
-    <p class="mt-auto text-sm opacity-70">Tocá o deslizá para pasar la hoja →</p></div>`;
-  const pages = items.map((p, i) => `<div class="leaf" style="z-index:${n - 1 - i}">
-    <div class="photo"><img src="${esc(p.image_url)}" alt="${esc(p.caption.slice(0, 100))}" draggable="false"></div>
-    <time class="text-xs mt-3" ${muted}>${fmtDate(p.created_at)}</time>
-    <div class="serif leading-snug mt-1 whitespace-pre-line overflow-auto" style="max-height:26%">${esc(p.caption)}</div>
-    <span class="text-xs text-right mt-1" ${muted}>${i + 1}</span></div>`);
-  return `<div class="mt-6"><div class="book" id="book">${cover + pages.join('')}</div>
-    <div class="flex items-center justify-center gap-4 mt-6">
-      <button id="prev" class="nav" aria-label="Hoja anterior">←</button>
-      <span id="pg" class="text-sm w-24 text-center" ${muted}></span>
-      <button id="next" class="nav" aria-label="Hoja siguiente">→</button></div></div>`;
-}
-
-function initBook() {
-  const b = $('book'), leaves = [...b.querySelectorAll('.leaf')]; let cur = 0;
-  const go = (d) => {
-    cur = Math.max(0, Math.min(leaves.length - 1, cur + d));
-    leaves.forEach((l, i) => l.classList.toggle('turned', i < cur));
-    $('pg').textContent = cur ? `${cur} / ${leaves.length - 1}` : 'Portada';
-    $('prev').disabled = !cur; $('next').disabled = cur >= leaves.length - 1;
-  };
-  turn = go; go(0);
-  $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
-  b.onclick = (e) => { const r = b.getBoundingClientRect(); go(e.clientX - r.left > r.width / 2 ? 1 : -1); };
-  let x0 = 0;
-  b.ontouchstart = (e) => { x0 = e.touches[0].clientX; };
-  b.ontouchend = (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) { go(dx < 0 ? 1 : -1); e.preventDefault(); } };
-}
-document.addEventListener('keydown', (e) => { if (turn && e.key === 'ArrowRight') turn(1); if (turn && e.key === 'ArrowLeft') turn(-1); });
-
-function render() {
-  const m = location.hash.match(/^#g=([\w-]+)/), g = m && groups.find((x) => x.id === m[1]);
-  turn = null;
-  $('view').innerHTML = g ? groupView(g) : homeView();
-  if (g && g.layout === 'book' && $('book')) initBook();
-}
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-
-(async function load() {
-  const [g, p] = await Promise.all([
-    sb.from('groups').select('*').order('created_at', { ascending: false }),
-    sb.from('posts').select('*').order('created_at', { ascending: false })
-  ]);
-  $('loading').classList.add('hidden');
-  if (g.error || p.error) {
-    $('load-error').textContent = 'No se pudieron cargar las publicaciones. Revisá tu conexión y recargá la página.';
-    $('load-error').classList.remove('hidden'); return;
-  }
-  groups = g.data; posts = p.data; render();
-})();
-</script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mi muro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Figtree:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
